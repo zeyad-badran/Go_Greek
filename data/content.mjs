@@ -57,7 +57,52 @@ export const toppings = {
   spoon: { price: usd(1.29), items: { cherrySweet: ['berry', '#7d1230'], strawberrySweet: ['berry', '#c22338'], roseSweet: ['flake', '#d86a8a'], grapeSweet: ['drop', '#b9c26a'] } },
 };
 
-const N = null; // nutrition: { '10 oz': { calories: 0, protein: 0, sugar: 0, fat: 0 } }  ← paste the client's figures
+// ── Nutrition ──
+// Go Greek has not published nutrition figures. Until it sends them, the site calculates ESTIMATES and labels them that way:
+// grams of each ingredient in `recipes` x the values per 100 g in `foodValues`.
+// When the official figures arrive, paste them on the product, one entry per size, and the "estimated" label disappears:
+//   nutrition: [{ calories: 0, protein: 0, sugar: 0, fat: 0 }]
+const N = null;
+
+// Per 100 g: [calories, protein g, sugar g, fat g]. Source: USDA FoodData Central, SR Legacy (food id in the comment).
+export const foodValues = {
+  yogurt: [97, 9, 4, 5], // 171304 Greek yogurt, plain, whole milk
+  honeyYogurt: [114, 8.3, 10.2, 4.6], // 92% yogurt + 8% honey (our assumption)
+  tartFroyo: [127, 3, 19.92, 3.6], // 168105 frozen yogurt, flavors other than chocolate
+  chocFroyo: [131, 3, 19.24, 3.6], // 168104 frozen yogurt, chocolate
+  milk: [61, 3.15, 5.05, 3.25], // 171265 whole milk
+  chocEspresso: [350, 4.6, 34.82, 8.9], // 168835 chocolate syrup, fudge type
+  espresso: [353, 12.2, 0, 0.5], // 171893 instant coffee powder
+  matcha: [315, 20.21, 5.53, 0], // 173230 unsweetened tea powder
+  strawberry: [32, 0.67, 4.89, 0.3], banana: [89, 1.09, 12.23, 0.33], blueberry: [57, 0.74, 9.96, 0.33], // 167762, 173944, 171711
+  blackberry: [43, 1.39, 4.88, 0.49], raspberry: [52, 1.2, 4.42, 0.65], mango: [60, 0.82, 13.66, 0.38], // 173946, 167755, 169910
+  goji: [349, 14.26, 45.61, 0.39], avocado: [160, 2, 0.66, 14.66], // 173032, 171705
+  hemp: [553, 31.56, 1.5, 48.75], chia: [486, 16.54, 0, 30.74], almonds: [579, 21.15, 4.35, 49.93], // 170148, 170554, 170567
+  granola: [489, 13.67, 19.8, 24.31], peanutButter: [598, 22.21, 10.49, 51.36], toastedCoconut: [592, 5.3, 7.4, 47], // 171646, 172470, 170579 (sugar assumed)
+  shavedChocolate: [546, 4.88, 47.9, 31.28], honey: [304, 0.3, 82.12, 0], // 170271, 169640
+  cucumber: [15, 0.65, 1.67, 0.11], tomato: [18, 0.88, 2.63, 0.2], olives: [116, 0.84, 0, 10.9], oliveOil: [884, 0, 0, 100], // 168409, 170457, 169094, 171413
+  serrano: [32, 1.74, 3.83, 0.44], lemon: [22, 0.35, 2.52, 0.24], // 169395, 167747
+};
+// Grams per serving, one entry per size. These are OUR assumptions for a filled cup: ask the kitchen for the real weights.
+// Classic cups are 7, 10 and 24 oz on Go Greek's own ordering page.
+export const recipes = {
+  'frozen-yogurt': [{ tartFroyo: 28.35 }],
+  'classic-yogurt': [{ yogurt: 198 }, { yogurt: 283 }, { yogurt: 680 }],
+  energia: [{ honeyYogurt: 172, strawberry: 25, banana: 25, blueberry: 20, hemp: 6, almonds: 8, granola: 20, chia: 6 }],
+  proteini: [{ yogurt: 165, peanutButter: 32, blueberry: 25, blackberry: 25, granola: 16, toastedCoconut: 8, honey: 12 }],
+  althea: [{ yogurt: 172, strawberry: 20, raspberry: 20, blackberry: 20, blueberry: 20, goji: 8, shavedChocolate: 8, honey: 14 }],
+  'greek-salad': [{ yogurt: 152, cucumber: 50, tomato: 50, olives: 20, oliveOil: 10 }],
+  aceso: [{ yogurt: 162, mango: 50, avocado: 45, serrano: 3, oliveOil: 10, lemon: 5, hemp: 8 }],
+  'yogo-breeze': [{ tartFroyo: 250, strawberry: 75, mango: 75 }],
+  'yogo-matcha': [{ tartFroyo: 280, milk: 116, matcha: 4 }],
+  'gogreek-cino': [{ chocFroyo: 270, milk: 113, chocEspresso: 15, espresso: 2 }],
+  'yogo-greek-experience': [{ tartFroyo: 250, strawberry: 75, mango: 75 }],
+};
+export const nutritionNotes = {
+  'frozen-yogurt': ['Shown for Plain Tart, per ounce. Other flavors vary.', 'القيم لنكهة السادة لكل أونصة، وتختلف في النكهات الأخرى.'],
+  'classic-yogurt': ['Shown for Plain Tart. Sweeter flavors have more sugar and calories.', 'القيم لنكهة السادة. النكهات الأحلى تحتوي على سكر وسعرات أكثر.'],
+  'yogo-greek-experience': ['Calculated with strawberry and mango. Your fruit changes the figures.', 'محسوبة مع الفراولة والمانجو، وتتغير حسب الفاكهة التي تختارها.'],
+};
 
 export const products = [
   { id: 'frozen-yogurt', cat: 'frozen', img: 'froyo-tart', tone: 'cobalt', name: ['Greek Frozen Yogurt', 'زبادي يوناني مثلج'],
@@ -65,7 +110,7 @@ export const products = [
     sizes: [{ n: ['Per ounce', 'للأونصة'], price: usd(1.35) }], ing: ['tartFroyo'], ingNote: ['Each flavor has its own recipe. Ask the team for the full list.', 'لكل نكهة وصفتها الخاصة. اسأل الفريق عن القائمة الكاملة.'], tags: [], nutrition: N, flavors: 'frozen' },
   { id: 'classic-yogurt', cat: 'classic', img: 'classic-tart', tone: 'navy', name: ['Classic Greek Yogurt', 'زبادي يوناني كلاسيكي'],
     line: ['Imported Greek yogurt, thick and creamy, served fresh from the yogurt bar.', 'زبادي يوناني مستورد، كثيف وكريمي، يُقدَّم طازجًا من بار الزبادي.'],
-    sizes: [{ n: ['Small', 'صغير'], price: usd(10.99) }, { n: ['Medium', 'وسط'], price: usd(13.99) }, { n: ['Large', 'كبير'], price: usd(25.99) }], ing: ['yogurt'], tags: ['protein', 'probiotic'], nutrition: N, flavors: 'classic' },
+    sizes: [{ n: ['Small, 7 oz', 'صغير، ٧ أونصات'], price: usd(10.99) }, { n: ['Medium, 10 oz', 'وسط، ١٠ أونصات'], price: usd(13.99) }, { n: ['Large, 24 oz', 'كبير، ٢٤ أونصة'], price: usd(25.99) }], ing: ['yogurt'], tags: ['protein', 'probiotic'], nutrition: N, flavors: 'classic' },
   { id: 'energia', cat: 'bowls', img: 'energia', tone: 'sky', name: ['Energia', 'إنرجيا'], line: ['Three fruits, seeds and granola over Greek Honey yogurt.', 'ثلاث فواكه وبذور وغرانولا فوق زبادي بالعسل اليوناني.'],
     sizes: [{ n: ['10 oz cup', 'كوب ١٠ أونصات'], price: usd(12.5) }], ing: ['honeyYogurt', 'strawberry', 'banana', 'blueberry', 'hemp', 'almonds', 'granola', 'chia'], tags: ['protein', 'probiotic', 'sweet'], nutrition: N },
   { id: 'proteini', cat: 'bowls', img: 'proteini', tone: 'honey', name: ['Proteini', 'بروتيني'], line: ['Peanut butter and dark berries, finished with Greek honey.', 'زبدة الفول السوداني وتوت داكن، مع لمسة من العسل اليوناني.'],
