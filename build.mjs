@@ -2,7 +2,7 @@ import fs from 'fs'; import path from 'path'; import sharp from 'sharp'; import 
 import * as C from './data/content.mjs';
 const flag = process.argv.includes('--ordering'), cfg = { ...C.config, ordering: C.config.ordering || flag };
 // The --ordering build is for testing only: it also fills one nutrition table with sample numbers.
-if (flag) C.products.find(p => p.id === 'energia').nutrition = { '10 oz': { calories: 1, protein: 2, sugar: 3, fat: 4 } };
+if (flag) C.products.find(p => p.id === 'energia').nutrition = [{ calories: 100, protein: 2, sugar: 3, fat: 4 }];
 const OUT = flag ? 'dist-ordering' : 'dist';
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT + '/assets/fonts', { recursive: true });
 const proj = geoNaturalEarth1().fitExtent([[0, 0], [1000, 500]], { type: 'Sphere' }), world = JSON.parse(fs.readFileSync('src/world.json'));
@@ -16,6 +16,14 @@ const WAVE = 'M0 92C110 22 214 16 330 66S530 152 668 98 884 4 1022 48s224 104 41
 const wave = (cls = '') => `<svg class="wave ${cls}" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path d="${WAVE}"/></svg>`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const swirl = c => `<svg class="swirl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c}"/><path d="M50 50c5-7 15-1 12 8-4 12-23 12-28-1-6-17 11-32 29-27 22 6 27 32 13 47-18 19-52 12-59-14" fill="none" stroke="#16214a" stroke-opacity=".17" stroke-width="5" stroke-linecap="round"/><path d="M52 47c6-6 16 1 12 10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+// Nutrition: Go Greek's own figures if present, otherwise an estimate worked out from the recipe.
+// share = how much of the calories comes from protein, sugar and fat (4, 4 and 9 calories per gram).
+const nutritionOf = p => {
+  const raw = p.nutrition || C.recipes[p.id].map(r => { const v = [0, 0, 0, 0]; for (const [k, g] of Object.entries(r)) { if (!C.foodValues[k]) throw Error('No food values for ' + k); C.foodValues[k].forEach((x, i) => v[i] += x * g / 100); } return { calories: v[0], protein: v[1], sugar: v[2], fat: v[3] }; });
+  if (raw.length !== p.sizes.length) throw Error('Nutrition needs one entry per size: ' + p.id);
+  return { est: !p.nutrition, rows: raw.map(n => { const parts = [n.protein * 4, n.sugar * 4, n.fat * 9], all = Math.max(n.calories, parts[0] + parts[1] + parts[2]); return { c: p.nutrition ? n.calories : n.calories < 100 ? Math.round(n.calories / 5) * 5 : Math.round(n.calories / 10) * 10, g: [n.protein, n.sugar, n.fat].map(Math.round), s: parts.map(x => Math.round(x / all * 100)) }; }) };
+};
 
 const pages = [];
 for (const L of [0, 1]) {
@@ -89,12 +97,18 @@ ${cfg.ordering ? `<dialog id="bag" class="sheet"><button class="close" data-clos
   // ── Products
   C.products.forEach((p, i) => {
     const al = allergensOf(p.ing), next = C.products[(i + 1) % C.products.length];
-    const nut = p.nutrition ? `<div class="scroll"><table><thead><tr><th>${T('Size', 'الحجم')}</th><th>${T('Calories', 'سعرات')}</th><th>${T('Protein', 'بروتين')}</th><th>${T('Sugar', 'سكر')}</th><th>${T('Fat', 'دهون')}</th></tr></thead><tbody>${Object.entries(p.nutrition).map(([s, n]) => `<tr><th>${s}</th><td>${n.calories}</td><td>${n.protein} g</td><td>${n.sugar} g</td><td>${n.fat} g</td></tr>`).join('')}</tbody></table></div>` : `<p>${T('Calories, protein, sugar and fat for each size are being added. Until then, please ask in store.', 'تتم إضافة السعرات والبروتين والسكر والدهون لكل حجم. حتى ذلك الحين، يرجى السؤال في الفرع.')}</p>`;
+    const nu = nutritionOf(p), n0 = nu.rows[0], names = C.nutritionSizes[p.id] || p.sizes.map(s => s.n), about = nu.est ? T('About ', 'حوالي ') : '';
+    const arc = (i, at) => `<circle class="n${i + 1}" cx="100" cy="100" r="94" pathLength="100" stroke-dasharray="${Math.max(0, n0.s[i] - 1)} 100" stroke-dashoffset="${-at}"/>`;
+    const nut = `<section class="nutri tone-${p.tone}" data-nutri='${JSON.stringify(nu.rows)}'><div class="wrap"><div class="nu-a"><h2>${T('Nutrition', 'القيم الغذائية')}</h2>${nu.est ? `<p class="nu-est">${T('Estimated', 'قيم تقديرية')}</p>` : ''}<p class="nu-cal"><strong data-nc>${n0.c}</strong> <span>${T('calories', 'سعرة')}</span></p>${names.length > 1 ? `<div class="nu-size" role="group" aria-label="${T('Size', 'الحجم')}">${names.map((n, i) => `<button aria-pressed="${!i}">${t(n)}</button>`).join('')}</div>` : `<p class="nu-one">${t(names[0])}</p>`}</div>
+<div class="nu-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="n0" cx="100" cy="100" r="94"/>${arc(0, 0)}${arc(1, n0.s[0])}${arc(2, n0.s[0] + n0.s[1])}</svg>${img(p.img)}</div>
+<dl class="nu-list">${[T('Protein', 'بروتين'), T('Sugar', 'سكر'), T('Fat', 'دهون')].map((l, i) => `<div class="n${i + 1}"><dt>${l}</dt><dd><strong><span data-ng>${n0.g[i]}</span> ${T('g', 'غ')}</strong><small>${about}<span data-ns>${n0.s[i]}</span>${T('% of the calories', '٪ من السعرات')}</small></dd><i style="--w:${n0.s[i] / 100}"></i></div>`).join('')}</dl>
+<p class="fine nu-note">${C.nutritionNotes[p.id] ? t(C.nutritionNotes[p.id]) + ' ' : ''}${nu.est ? T('These are estimates, calculated from the listed ingredients with USDA food data. Cups are filled by hand, so yours may differ. If you follow a medical diet, please ask in store.', 'هذه قيم تقديرية محسوبة من المكونات المذكورة وفق بيانات وزارة الزراعة الأمريكية. تُملأ الأكواب يدويًا، لذا قد تختلف قيم كوبك. إذا كنت تتبع حمية طبية، يرجى السؤال في الفرع.') : ''}</p></div></section>`;
     add('menu/' + p.id, t(p.name), t(p.line), `
 <section class="prod tone-${p.tone}"><div class="wrap"><div class="prod-t"><a class="back" href="@@/menu/#${p.cat}">${T('Back to the menu', 'العودة إلى القائمة')}</a><h1>${t(p.name)}</h1><p>${t(p.line)}</p><ul class="sizes">${p.sizes.map(s => `<li><span>${t(s.n)}</span>${price(s.price)}${buy(t(p.name), t(s.n), s.price)}</li>`).join('')}</ul>${p.tags.length ? `<p class="tags">${p.tags.map(x => t(C.tags[x])).join(T(', ', '، '))}</p>` : ''}</div><figure>${img(p.img, t(p.name), `fetchpriority="high" class="spin" style="view-transition-name:${p.id}"`)}${p.imgNote ? `<figcaption>${t(p.imgNote)}</figcaption>` : ''}</figure></div>${wave('foot-edge')}</section>
 <div class="wrap facts"><section><h2>${T('What’s inside', 'المكونات')}</h2><ul class="ings big-ings">${p.ing.map(k => `<li>${ing(k)}</li>`).join('')}</ul>${p.ingNote ? `<p>${t(p.ingNote)}</p>` : ''}</section>
 <section><h2>${T('Allergens', 'مسببات الحساسية')}</h2><p class="al">${al.map(a => t(C.allergens[a])).join(T(', ', '، '))}</p><p class="fine">${T('Based on the listed ingredients. Cross-contact with other toppings is possible, so please tell the team about any allergy.', 'بناءً على المكونات المذكورة. قد يحدث تلامس مع إضافات أخرى، لذا أخبر الفريق عن أي حساسية.')}</p></section>
-<section><h2>${T('Nutrition', 'القيم الغذائية')}</h2>${nut}</section>${cfg.showHalal ? `<section><h2>${T('Halal', 'حلال')}</h2><p>${T('Our yogurt is halal. Your local store can answer questions about toppings.', 'الزبادي لدينا حلال. ويمكن لفرعك الإجابة عن أسئلتك حول الإضافات.')}</p></section>` : ''}</div>
+${cfg.showHalal ? `<section><h2>${T('Halal', 'حلال')}</h2><p>${T('Our yogurt is halal. Your local store can answer questions about toppings.', 'الزبادي لدينا حلال. ويمكن لفرعك الإجابة عن أسئلتك حول الإضافات.')}</p></section>` : ''}</div>
+${nut}
 ${p.flavors ? `<section class="wrap menu"><h2>${T('Flavors', 'النكهات')}</h2>${flavorBlock(p.flavors)}</section><dialog id="flavor" class="sheet small"><button class="close" data-close>${T('Close', 'إغلاق')}</button><div data-f-swirl></div><h2 data-f-name></h2><p data-f-note></p><p><span data-f-kind></span></p><p class="fine">${T('Likely allergens:', 'مسببات الحساسية المحتملة:')} <span data-f-al></span></p></dialog>` : ''}<div class="wrap">${refNote}</div>
 <a class="next tone-${next.tone}" href="@@/menu/${next.id}/"><span>${T('Next', 'التالي')}</span><strong>${t(next.name)}</strong>${img(next.img)}</a>`);
   });

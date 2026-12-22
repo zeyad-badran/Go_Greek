@@ -78,6 +78,21 @@
   }
   paint();
 
+  // ── Nutrition: numbers count up, the ring draws around the cup, and the cup grows with the size you choose
+  const nuB = $('.nutri'); if (nuB) {
+    const rows = JSON.parse(nuB.dataset.nutri), arcs = $$('.nu-ring svg circle:not(.n0)', nuB), cup = $('.nu-ring img', nuB), btns = $$('.nu-size button', nuB), many = rows.length > 1, move = !calm && window.gsap;
+    const scaleOf = i => many ? .74 + .26 * i / (rows.length - 1) : 1, flat = i => ({ c: rows[i].c, g0: rows[i].g[0], g1: rows[i].g[1], g2: rows[i].g[2] });
+    const now = { ...flat(0), ring: 1, row: 0 };
+    const show = () => { const s = rows[now.row].s; $('[data-nc]', nuB).textContent = Math.round(now.c); let at = 0; [0, 1, 2].forEach(i => { $$('[data-ng]', nuB)[i].textContent = Math.round(now['g' + i]); $$('[data-ns]', nuB)[i].textContent = Math.round(s[i] * now.ring); $$('.nu-list i', nuB)[i].style.setProperty('--w', s[i] / 100 * now.ring); arcs[i].style.strokeDasharray = `${Math.max(0, Math.min(s[i] - 1, now.ring * 100 - at))} 100`; arcs[i].style.strokeDashoffset = -at; at += s[i]; }); };
+    const go = (i, first) => { now.row = i; btns.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (!move) { Object.assign(now, flat(i)); cup.style.scale = scaleOf(i); return show(); }
+      gsap.killTweensOf([now, cup]); if (first) Object.assign(now, { c: 0, g0: 0, g1: 0, g2: 0 }); now.ring = 0; gsap.to(now, { ...flat(i), duration: first ? 1.9 : 1, ease: 'power3.out', onUpdate: show }); gsap.to(now, { ring: 1, duration: first ? 1.9 : 1.2, ease: 'power2.inOut', onUpdate: show });
+      if (first) gsap.fromTo(cup, { y: 150, rotation: -9 * dir, scale: scaleOf(i) * .7, opacity: 0 }, { y: 0, rotation: 0, scale: scaleOf(i), opacity: 1, duration: 1.3, ease: 'expo.out' }); else gsap.to(cup, { y: 0, rotation: 0, opacity: 1, scale: scaleOf(i), duration: 1, ease: 'power3.inOut' }); };
+    btns.forEach((b, i) => b.addEventListener('click', () => go(i)));
+    if (move) { gsap.registerPlugin(ScrollTrigger); Object.assign(now, { c: 0, g0: 0, g1: 0, g2: 0, ring: 0 }); show(); gsap.set(cup, { opacity: 0 }); let done = false; const start = () => { if (!done) { done = true; go(0, true); } }; ScrollTrigger.create({ trigger: '.nu-ring', start: 'top 72%', once: true, onEnter: start }); btns.forEach(b => b.addEventListener('click', () => { done = true; }));
+      gsap.from($$('.nutri h2,.nu-est,.nu-size,.nu-one'), { x: -50 * dir, opacity: 0, stagger: .1, duration: .9, ease: 'power3.out', scrollTrigger: { trigger: '.nutri', start: 'top 65%' } }); gsap.from($$('.nu-list>div'), { x: 60 * dir, opacity: 0, stagger: .14, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.nu-list', start: 'top 82%' } }); gsap.fromTo('.nu-ring', { yPercent: 7 }, { yPercent: -7, ease: 'none', scrollTrigger: { trigger: '.nutri', start: 'top bottom', end: 'bottom top', scrub: true } }); }
+    else go(0);
+  }
+
   // ── Motion
   if (calm || !window.gsap) return; gsap.registerPlugin(ScrollTrigger); const st = (t, o = {}) => ({ trigger: t, start: 'top bottom', end: 'bottom top', scrub: true, ...o });
   const phone = innerWidth <= 800;
