@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-ordering/
+tests/shots/
+.claude/
+.env*
+*.log
+.DS_Store
+Thumbs.db
